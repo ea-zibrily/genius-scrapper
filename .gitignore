@@ -2,3 +2,6 @@
 __pycache__/
 *.py[cod]
 output/
+node_modules/
+web/dist/
+.netlify/

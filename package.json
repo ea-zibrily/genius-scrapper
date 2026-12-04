@@ -1,0 +1,19 @@
+{
+  "name": "genius-scrapper-root",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "test:functions": "node --test netlify/functions/lib/*.test.ts",
+    "test:web": "node --test web/src/lib/*.test.ts"
+  },
+  "dependencies": {
+    "@netlify/functions": "^6.1.2",
+    "cheerio": "^1.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

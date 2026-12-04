@@ -43,17 +43,17 @@ This roadmap breaks down the polish work from the v1.0 CLI prototype ([scraper.p
 
 > Design & motion blueprint: [WEB_DESIGN_SPEC.md](WEB_DESIGN_SPEC.md) (Warm Analog Editorial + Equator-adapted micro-interactions + reversible dual preview).
 
-- [ ] Scaffold Vite + React + TypeScript + Tailwind CSS frontend in `web/` with Warm Analog Editorial theme tokens (`#FCF8F0` / `#3E2002` / `#FF9D69` / `#C8FDAB`), typography, and root `netlify.toml`
-- [ ] Build stateless Netlify Function `POST /api/scrape` (TypeScript + `cheerio`) supporting both Title/Artist search (multi-stage fallback) and Direct Genius URL scraping + `cleanLyrics()`
-- [ ] Build `POST /api/validate-token` Netlify Function for instant Genius token verification
-- [ ] Implement **Genius API Token Accordion Drawer** (white ↔ coral expand/collapse, masked input, show/hide, optional `localStorage` persistence, clear button, setup guide link)
-- [ ] Implement **Dual Search UI** (Title + Artist mode & Direct Genius URL mode) with loading/error states, clean-lyrics toggle, and staggered stanza reveal (`prefers-reduced-motion` compliant)
-- [ ] Implement **Decoupled Preview Stage (`PreviewStage.tsx` + `config/previewConfig.ts`)** supporting both fast live HTML previews (`web/src/previews/`) and real `@react-pdf/renderer` `<PDFViewer>` with a 1-line config revert switch
-- [ ] Implement **Client-Side PDF Generator** (`@react-pdf/renderer` in `web/src/pdf/`) with **3 selectable templates**:
-  - [ ] Template 1: *Minimalist Editorial*
-  - [ ] Template 2: *Vinyl Liner Notes*
-  - [ ] Template 3: *Studio Songbook*
-- [ ] Add quick-download buttons for `.pdf` (primary) plus `.md` / `.txt` / `.json` and copy-lyrics action
+- [x] Scaffold Vite + React + TypeScript + Tailwind CSS frontend in `web/` with Warm Analog Editorial theme tokens (`#FCF8F0` / `#3E2002` / `#FF9D69` / `#C8FDAB`), typography, and root `netlify.toml`
+- [x] Build stateless Netlify Function `POST /api/scrape` (TypeScript + `cheerio`) supporting both Title/Artist search (multi-stage fallback) and Direct Genius URL scraping + `cleanLyrics()`
+- [x] Build `POST /api/validate-token` Netlify Function for instant Genius token verification
+- [x] Implement **Genius API Token Accordion Drawer** (white ↔ coral expand/collapse, masked input, show/hide, optional `localStorage` persistence, clear button, setup guide link)
+- [x] Implement **Dual Search UI** (Title + Artist mode & Direct Genius URL mode) with loading/error states, clean-lyrics toggle, and staggered stanza reveal (`prefers-reduced-motion` compliant)
+- [x] Implement **Decoupled Preview Stage (`PreviewStage.tsx` + `config/previewConfig.ts`)** supporting both fast live HTML previews (`web/src/previews/`) and real `@react-pdf/renderer` `<PDFViewer>` with a 1-line config revert switch
+- [x] Implement **Client-Side PDF Generator** (`@react-pdf/renderer` in `web/src/pdf/`) with **3 selectable templates**:
+  - [x] Template 1: *Minimalist Editorial*
+  - [x] Template 2: *Vinyl Liner Notes*
+  - [x] Template 3: *Studio Songbook*
+- [x] Add quick-download buttons for `.pdf` (primary) plus `.md` / `.txt` / `.json` and copy-lyrics action
 - [ ] Test locally with `netlify dev` and deploy preview on Netlify from `development` branch
 
 ---
