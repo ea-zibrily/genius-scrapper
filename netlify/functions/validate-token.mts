@@ -24,8 +24,8 @@ export default async (req: Request, _context: Context): Promise<Response> => {
   }
 
   try {
-    const valid = await validateToken(token);
-    return Response.json({ valid }, { status: 200 });
+    const result = await validateToken(token);
+    return Response.json(result, { status: 200 });
   } catch (err) {
     if (err instanceof GeniusApiError) {
       return Response.json(

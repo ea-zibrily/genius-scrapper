@@ -3,6 +3,15 @@ import { cleanLyrics, extractLyricsFromHtml } from "./cleaner.ts";
 import type { ApiErrorCode, SongData } from "./types.ts";
 
 const GENIUS_API_BASE = "https://api.genius.com";
+const GENIUS_API_USER_AGENT = "genius-scraper/2.0";
+
+export function normalizeToken(rawToken: string): string {
+  return rawToken
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+}
 
 const WEB_FETCH_HEADERS: Record<string, string> = {
   "User-Agent":
@@ -90,13 +99,15 @@ export function validateGeniusUrl(rawUrl: string): URL {
   return parsed;
 }
 
-async function geniusApiGet<T>(path: string, token: string): Promise<T> {
+async function geniusApiGet<T>(path: string, rawToken: string): Promise<T> {
+  const token = normalizeToken(rawToken);
   let response: Response;
   try {
     response = await fetch(`${GENIUS_API_BASE}${path}`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
+        "User-Agent": GENIUS_API_USER_AGENT,
       },
     });
   } catch {
@@ -107,11 +118,26 @@ async function geniusApiGet<T>(path: string, token: string): Promise<T> {
     );
   }
 
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401) {
     throw new GeniusApiError(
       401,
       "INVALID_TOKEN",
-      "Your Genius API token was rejected. Please verify or regenerate it."
+      "Your Genius API token was rejected (HTTP 401). Make sure you pasted the Client Access Token, not Client ID or Client Secret."
+    );
+  }
+  if (response.status === 403) {
+    const cfMitigated = response.headers.get("cf-mitigated");
+    if (cfMitigated) {
+      throw new GeniusApiError(
+        403,
+        "UPSTREAM_BLOCKED",
+        "Cloudflare challenged the Genius API request (HTTP 403). Please try again shortly."
+      );
+    }
+    throw new GeniusApiError(
+      401,
+      "INVALID_TOKEN",
+      "Your Genius API token was rejected (HTTP 403)."
     );
   }
   if (response.status === 429) {
@@ -136,23 +162,44 @@ async function geniusApiGet<T>(path: string, token: string): Promise<T> {
   return json.response;
 }
 
-export async function validateToken(token: string): Promise<boolean> {
-  const cleanToken = token.trim();
+export async function validateToken(
+  rawToken: string
+): Promise<{ valid: boolean; error?: string }> {
+  const cleanToken = normalizeToken(rawToken);
   if (!cleanToken) {
-    return false;
+    return { valid: false, error: "Please enter a Genius Client Access Token." };
   }
   try {
     const response = await fetch(`${GENIUS_API_BASE}/search?q=test`, {
       headers: {
         Authorization: `Bearer ${cleanToken}`,
         Accept: "application/json",
+        "User-Agent": GENIUS_API_USER_AGENT,
       },
     });
     if (response.status === 200) {
-      return true;
+      return { valid: true };
     }
-    if (response.status === 401 || response.status === 403) {
-      return false;
+    if (response.status === 401) {
+      return {
+        valid: false,
+        error:
+          "Token rejected by Genius API (HTTP 401). Ensure you copied the Client Access Token (from 'Generate Access Token'), not Client ID or Client Secret.",
+      };
+    }
+    if (response.status === 403) {
+      const cfMitigated = response.headers.get("cf-mitigated");
+      if (cfMitigated) {
+        throw new GeniusApiError(
+          403,
+          "UPSTREAM_BLOCKED",
+          "Cloudflare challenged the Genius API request (HTTP 403). Please try again shortly."
+        );
+      }
+      return {
+        valid: false,
+        error: "Token rejected by Genius API (HTTP 403).",
+      };
     }
     if (response.status === 429) {
       throw new GeniusApiError(

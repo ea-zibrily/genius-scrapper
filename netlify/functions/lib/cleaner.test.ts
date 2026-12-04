@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cleanLyrics, extractLyricsFromHtml } from "./cleaner.ts";
-import { GeniusApiError, parseSongQuery, validateGeniusUrl } from "./genius.ts";
+import { GeniusApiError, normalizeToken, parseSongQuery, validateGeniusUrl } from "./genius.ts";
 
 test("cleanLyrics returns empty string on empty input", () => {
   assert.equal(cleanLyrics(""), "");
@@ -76,4 +76,9 @@ test("validateGeniusUrl accepts genius.com and rejects external hosts", () => {
     () => validateGeniusUrl("https://example.com/song"),
     (err: unknown) => err instanceof GeniusApiError && err.code === "INVALID_INPUT"
   );
+});
+
+test("normalizeToken strips Bearer prefix, quotes, and whitespace", () => {
+  assert.equal(normalizeToken('  "Bearer abc123"  '), "abc123");
+  assert.equal(normalizeToken("bearer xyz_789"), "xyz_789");
 });

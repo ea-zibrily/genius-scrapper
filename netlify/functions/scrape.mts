@@ -1,5 +1,5 @@
 import type { Context } from "@netlify/functions";
-import { GeniusApiError, scrapeBySearch, scrapeByUrl } from "./lib/genius.ts";
+import { GeniusApiError, normalizeToken, scrapeBySearch, scrapeByUrl } from "./lib/genius.ts";
 import type { ScrapeRequest } from "./lib/types.ts";
 
 export default async (req: Request, _context: Context): Promise<Response> => {
@@ -20,7 +20,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
     );
   }
 
-  const token = req.headers.get("x-genius-token")?.trim() ?? "";
+  const token = normalizeToken(req.headers.get("x-genius-token") ?? "");
   const clean = body.clean !== false;
 
   try {
