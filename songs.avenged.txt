@@ -1,0 +1,17 @@
+# Songs list example
+# Add one song per line.
+# Format: "Song Title" or "Song Title - Artist" or "Song Title by Artist"
+
+Nightmare - Avenged Sevenfold
+Afterlife - Avenged Sevenfold
+Buried Alive - Avenged Sevenfold
+Seize the Day - Avenged Sevenfold
+M.I.A. - Avenged Sevenfold
+Gunslinger - Avenged Sevenfold
+Almost Easy - Avenged Sevenfold
+Dear God - Avenged Sevenfold
+So Far Away - Avenged Sevenfold
+Hail to the King - Avenged Sevenfold
+Bat Country - Avenged Sevenfold
+A Little Piece of Heaven - Avenged Sevenfold
+Cosmic - Avenged Sevenfold
