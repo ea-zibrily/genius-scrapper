@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Project** | Genius Lyrics Scraper (`genius-scrapper`) |
-| **Document Version** | 1.1 |
+| **Document Version** | 1.2 |
 | **Last Updated** | 2026-12-04 |
 
 ---
@@ -355,3 +355,11 @@ PDF documents are rendered in the browser via `@react-pdf/renderer` (producing c
 | `minimalist` | **Minimalist Editorial** | Clean white sheet for effortless reading & low-ink home printing. | Serif/sans-serif hierarchy, clean title header, subtle metadata row (`Artist`, `Album`, `Release Date`), thin divider, single-column lyrics, subtle page numbers. |
 | `vinyl` | **Vinyl Liner Notes** | Classic album lyric booklet / poster feel for collectors & sharing. | Bold typographic header band (accent bar / dark header card), warm or high-contrast styling, featured artists & album credits block, optional compact 2-column lyric flow, Genius source link footer. |
 | `songbook` | **Studio Songbook** | Practical performance & practice sheet for vocalists and musicians. | Highlighted pill badges for `[Verse]`, `[Chorus]`, `[Bridge]` section markers, generous line spacing (`1.6+`) and a wide right-hand margin column for handwritten chords or cues. |
+
+### 8.5 UI Design System, Motion & Reversible Preview Architecture
+
+Full visual tokens, component wireframes, and motion timings are defined in [WEB_DESIGN_SPEC.md](WEB_DESIGN_SPEC.md). Key system contracts:
+
+- **Visual Theme (Warm Analog Editorial)**: Warm oat canvas (`#FCF8F0`), deep espresso ink (`#3E2002`), white card surfaces (`#FFFFFF`), tactile coral (`#FF9D69`) for expanded drawers/active states, and acid lime (`#C8FDAB`) for verified/section pills.
+- **Motion Language**: Lightweight CSS transitions (`120ms–250ms`) inspired by The Equator Company—smooth accordion token drawer (`white ↔ coral` with peeking bottom-right tab), directional `scaleX` link wipes, and subtle staggered stanza reveals on scrape success—with full `@media (prefers-reduced-motion: reduce)` fallback and zero blocking splash screens.
+- **Preventive Preview Decoupling (`previewConfig.ts`)**: `PreviewStage.tsx` consumes a shared `{ song: SongData, template: TemplateId }` contract and switches between `web/src/previews/` (fast HTML mirror) and `web/src/pdf/` (`@react-pdf/renderer` `<PDFViewer>`) via `PREVIEW_CONFIG` (`defaultMode`, `enableLiveHtmlPreview`, `enableMotionEffects`). Reverting to pure `<PDFViewer>` or toggling animations off requires a 1-line config change without modifying scraping or PDF export code.

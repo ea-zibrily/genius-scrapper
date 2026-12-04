@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Project** | Genius Lyrics Scraper (`genius-scrapper`) |
-| **Document Version** | 1.1 |
+| **Document Version** | 1.2 |
 | **Status** | Active / Polishing & Web Edition (`development`) |
 | **Last Updated** | 2026-12-04 |
 
@@ -131,9 +131,10 @@ Fetching lyrics and metadata from Genius manually or with ad-hoc scripts suffers
 | **FR-21** | Support searching songs by **Title + optional Artist** OR by pasting a **Direct Genius URL** (`https://genius.com/...`). | P0 | Planned |
 | **FR-22** | Proxy Genius API and lyrics HTML scraping through a stateless TypeScript Netlify Function (`POST /api/scrape`), passing the user's token via `X-Genius-Token` header without persisting or logging it. | P0 | Planned |
 | **FR-23** | Allow users to download scraped lyrics as a **PDF** generated client-side with sanitized `<Artist>_<Title>.pdf` filenames. | P0 | Planned |
-| **FR-24** | Provide **3 selectable PDF templates** with live preview before download: (1) *Minimalist Editorial*, (2) *Vinyl Liner Notes*, and (3) *Studio Songbook*. | P0 | Planned |
+| **FR-24** | Provide **3 selectable PDF templates** with dual preview before download—fast live HTML preview + toggleable real `@react-pdf/renderer` PDF viewer (decoupled behind a config switch for easy adjustment/reversion): (1) *Minimalist Editorial*, (2) *Vinyl Liner Notes*, and (3) *Studio Songbook*. | P0 | Planned |
 | **FR-25** | Allow toggling lyric cleaning (`clean` vs. raw) and optionally exporting `.md`, `.txt`, or `.json` from the web UI. | P1 | Planned |
 | **FR-26** | Provide an optional token validation endpoint (`POST /api/validate-token`) so users receive immediate feedback if their Genius token is invalid. | P1 | Planned |
+| **FR-27** | Implement the **Warm Analog Editorial** UI and tactile micro-interactions (collapsible Coral/Oat token accordion, directional link wipes, staggered stanza reveal) per [WEB_DESIGN_SPEC.md](WEB_DESIGN_SPEC.md), honoring `prefers-reduced-motion`. | P1 | Planned |
 
 ---
 

@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Project** | Genius Lyrics Scraper (`genius-scrapper`) |
-| **Document Version** | 1.1 |
+| **Document Version** | 1.2 |
 | **Last Updated** | 2026-12-04 |
 
 ---
@@ -136,6 +136,7 @@ genius-scrapper/
 │   ├── PRD.md
 │   ├── ARCHITECTURE.md
 │   ├── SYSTEM_DESIGN.md
+│   ├── WEB_DESIGN_SPEC.md
 │   ├── ROADMAP.md
 │   ├── CLI_REFERENCE.md
 │   └── DEVELOPMENT.md
@@ -162,13 +163,19 @@ genius-scrapper/
 │   ├── package.json
 │   └── src/
 │       ├── App.tsx
-│       ├── components/         # TokenPanel, SearchForm, LyricsPreview, TemplatePicker
-│       ├── pdf/                # @react-pdf/renderer templates
+│       ├── config/
+│       │   └── previewConfig.ts # Feature flags & 1-line default preview/motion revert switch
+│       ├── components/         # TopBar, TokenDrawer, SearchCard, PreviewStage, ExportBar
+│       ├── previews/           # Decoupled live HTML/Tailwind template previews (reversible)
+│       │   ├── MinimalistPreview.tsx
+│       │   ├── VinylLinerPreview.tsx
+│       │   └── StudioSongbookPreview.tsx
+│       ├── pdf/                # Canonical @react-pdf/renderer vector PDF templates
 │       │   ├── MinimalistTemplate.tsx
 │       │   ├── VinylLinerTemplate.tsx
 │       │   └── StudioSongbookTemplate.tsx
 │       ├── lib/                # API client, filename sanitizer, md/txt/json downloads
-│       └── types/              # Shared SongData TypeScript types
+│       └── types/              # Shared SongData & TemplateId TypeScript types
 ├── netlify/
 │   └── functions/              # Stateless TypeScript serverless endpoints
 │       ├── scrape.ts           # POST /api/scrape (search + URL + cheerio lyrics)
@@ -272,3 +279,8 @@ flowchart LR
 - **Context**: Users need to download scraped lyrics in 3 distinct PDF templates. Running headless Chrome/Puppeteer inside a Netlify Function exceeds typical bundle size limits and adds multi-second cold starts.
 - **Decision**: Generate selectable-text vector PDFs in the browser using `@react-pdf/renderer` (with live template preview in React).
 - **Consequences**: Instant downloads, crisp typography, multi-page flow for long songs, and zero serverless compute cost for PDF rendering.
+
+### ADR-007: Decoupled Dual Preview Mode (`live` HTML + `<PDFViewer>`) with Revert Switch
+- **Context**: Native browser PDF iframes (`<PDFViewer>`) can feel slow on template switching and behave inconsistently on mobile browsers, yet we want an effortless safety valve to adjust or revert to pure `<PDFViewer>` if the live HTML preview diverges or isn't preferred.
+- **Decision**: Isolate live HTML template mirrors in `web/src/previews/` and canonical PDF documents in `web/src/pdf/`, controlled by `web/src/config/previewConfig.ts` (`defaultMode`, `enableLiveHtmlPreview`, `enableMotionEffects`) inside `PreviewStage.tsx`.
+- **Consequences**: Users get instant responsive previews with an optional "Real PDF" tab, and reverting or disabling the live HTML preview or motion effects is a 1-line config change with zero impact on scraping or PDF exports.
