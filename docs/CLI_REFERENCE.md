@@ -14,15 +14,19 @@ python scraper.py [OPTIONS]
 |------|-------|------|---------|-------------|
 | `--song` | `-s` | `str` | `None` | Scrape a single song title (supports `"Title - Artist"` or `"Title by Artist"`). |
 | `--songs` | — | `str+` | `None` | Space-separated list of song queries to scrape in batch. |
-| `--song-file` | `-file`* | `path` | `None` | Path to a `.txt` file with one song query per line. |
+| `--song-file` | `-i` | `path` | `None` | Path to a `.txt` file with one song query per line. |
 | `--artist` | `-a` | `str` | `None` | Artist name for single song, default artist for batch, or target artist for discography mode. |
 | `--max-songs` | `-m` | `int` | `5` | Maximum number of top songs to fetch when scraping by `--artist`. |
+| `--sort` | — | `choice` | `popularity` | Sort order for artist mode: `popularity` or `title`. |
 | `--format` | `-f` | `str` | `all` | Output format(s): `json`, `md`, `txt`, `all`, or combinations like `"json,md"`. |
 | `--output-dir` | `-o` | `path` | `output` | Directory where exported files are saved (created automatically if missing). |
+| `--skip-existing` | — | `flag` | `False` | Skip songs whose target output files already exist on disk. |
+| `--delay` | — | `float` | `0.0` | Delay in seconds between batch requests to respect rate limits. |
+| `--failed-log` | — | `path` | `None` | Write failed or not-found batch queries (one per line) to a file for retries. |
 | `--token` | — | `str` | `None` | Genius Client Access Token (overrides `GENIUS_ACCESS_TOKEN` env var / `.env`). |
 | `--no-clean` | — | `flag` | `False` | Keep raw Genius lyrics text without stripping contributor headers or embed tags. |
-
-> *\*Note: `-file` is the current v1.0 flag in `scraper.py`; planned to be standardized to `-i` / `--song-file` in v2.0.*
+| `--verbose` | `-v` | `flag` | `False` | Enable debug-level logging. |
+| `--quiet` | `-q` | `flag` | `False` | Suppress non-warning output. |
 
 ---
 
