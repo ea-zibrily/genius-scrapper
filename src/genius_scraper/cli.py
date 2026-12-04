@@ -9,9 +9,9 @@ from pathlib import Path
 
 from genius_scraper.client import GeniusClientAdapter
 from genius_scraper.config import resolve_token
-from genius_scraper.exporters import export_song, normalize_formats
+from genius_scraper.exporters import export_song, normalize_formats, song_files_exist
 from genius_scraper.interactive import prompt_for_token, run_interactive
-from genius_scraper.parser import load_songs_from_file
+from genius_scraper.parser import load_songs_from_file, parse_song_query
 from genius_scraper.utils import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -44,6 +44,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Maximum number of songs when scraping by artist (default: 5)",
     )
     parser.add_argument(
+        "--sort",
+        choices=["popularity", "title"],
+        default="popularity",
+        help="Sort order when scraping by artist: popularity or title (default: popularity)",
+    )
+    parser.add_argument(
         "-f",
         "--format",
         default="all",
@@ -55,6 +61,22 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default="output",
         help="Output directory path (default: output)",
+    )
+    parser.add_argument(
+        "--skip-existing",
+        action="store_true",
+        help="Skip songs whose target output files already exist on disk",
+    )
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=0.0,
+        help="Delay in seconds between batch requests to respect rate limits (default: 0)",
+    )
+    parser.add_argument(
+        "--failed-log",
+        type=str,
+        help="Optional path to write failed/not-found batch queries for later retry",
     )
     parser.add_argument(
         "--token",
@@ -106,6 +128,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.song:
+        parsed_title, parsed_artist = parse_song_query(args.song, args.artist or "")
+        if args.skip_existing and song_files_exist(parsed_artist, parsed_title, output_dir, formats):
+            logger.info("[*] Skipping existing song: '%s' by '%s'", parsed_title, parsed_artist)
+            return 0
+
         song_data = scraper.scrape_single_song(args.song, args.artist or "", clean=clean)
         if song_data:
             files = export_song(song_data, output_dir, formats)
@@ -123,7 +150,23 @@ def main(argv: list[str] | None = None) -> int:
         if args.song_file:
             queries.extend(load_songs_from_file(Path(args.song_file)))
 
-        summary = scraper.scrape_song_list(queries, default_artist=args.artist or "", clean=clean)
+        summary = scraper.scrape_song_list(
+            queries,
+            default_artist=args.artist or "",
+            clean=clean,
+            delay=max(0.0, args.delay),
+            skip_existing=args.skip_existing,
+            output_dir=output_dir,
+            formats=formats,
+        )
+
+        if args.failed_log and summary.failed_queries:
+            failed_path = Path(args.failed_log)
+            failed_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(failed_path, "w", encoding="utf-8") as f:
+                f.write("\n".join(summary.failed_queries) + "\n")
+            logger.info("[*] Wrote %d failed query(ies) to %s", len(summary.failed_queries), failed_path)
+
         if summary.songs:
             logger.info("\nExporting %d song(s)...", len(summary.songs))
             total_files = 0
@@ -132,13 +175,21 @@ def main(argv: list[str] | None = None) -> int:
                 total_files += len(files)
             logger.info("Done! %d files saved to %s/", total_files, output_dir.resolve())
             return 0
-        return 1
+        return 0 if summary.skipped > 0 and not summary.failed_queries else 1
 
     if args.artist:
-        songs = scraper.scrape_artist_songs(args.artist, max_songs=args.max_songs, clean=clean)
+        songs = scraper.scrape_artist_songs(
+            args.artist,
+            max_songs=args.max_songs,
+            clean=clean,
+            sort=args.sort,
+        )
         if songs:
             logger.info("\nExporting %d songs...", len(songs))
             for song in songs:
+                if args.skip_existing and song_files_exist(song.artist, song.title, output_dir, formats):
+                    logger.info("  [*] Skipping existing: '%s' by %s", song.title, song.artist)
+                    continue
                 export_song(song, output_dir, formats)
             logger.info("Done! Saved to %s/", output_dir.resolve())
             return 0

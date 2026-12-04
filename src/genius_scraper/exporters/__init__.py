@@ -54,6 +54,35 @@ def normalize_formats(fmt_input: str | list[str]) -> list[str]:
     return matched if matched else list(DEFAULT_FORMATS)
 
 
+def expected_output_paths(
+    artist: str,
+    title: str,
+    output_dir: Path,
+    formats: str | list[str],
+) -> list[Path]:
+    """Return the expected output file paths for a given artist, title, and formats."""
+    base_name = f"{sanitize_filename(artist)}_{sanitize_filename(title)}"
+    paths: list[Path] = []
+    for fmt in normalize_formats(formats):
+        exporter = EXPORTERS.get(fmt)
+        if exporter is not None:
+            paths.append(output_dir / f"{base_name}.{exporter.extension}")
+    return paths
+
+
+def song_files_exist(
+    artist: str,
+    title: str,
+    output_dir: Path,
+    formats: str | list[str],
+) -> bool:
+    """Return True if all expected output files for (artist, title) already exist on disk."""
+    if not artist or not title:
+        return False
+    paths = expected_output_paths(artist, title, output_dir, formats)
+    return bool(paths) and all(p.exists() for p in paths)
+
+
 def export_song(
     song: SongData,
     output_dir: Path,
@@ -81,6 +110,8 @@ __all__ = [
     "JsonExporter",
     "MarkdownExporter",
     "TextExporter",
+    "expected_output_paths",
     "export_song",
     "normalize_formats",
+    "song_files_exist",
 ]

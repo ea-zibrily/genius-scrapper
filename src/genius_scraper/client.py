@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import logging
+import time
+from pathlib import Path
 from typing import Any
 
 import lyricsgenius
 
 from genius_scraper.cleaner import clean_lyrics
+from genius_scraper.exporters import song_files_exist
 from genius_scraper.models import BatchSummary, ScrapeResult, SongData
 from genius_scraper.parser import parse_song_query
 
@@ -130,11 +133,16 @@ class GeniusClientAdapter:
         queries: list[str],
         default_artist: str = "",
         clean: bool = True,
+        delay: float = 0.0,
+        skip_existing: bool = False,
+        output_dir: Path | None = None,
+        formats: str | list[str] = "all",
     ) -> BatchSummary:
-        """Scrape multiple songs with unified fallback and per-song error isolation."""
+        """Scrape multiple songs with unified fallback, optional skip-existing, delay, and error isolation."""
         results: list[ScrapeResult] = []
         total = len(queries)
         succeeded = 0
+        skipped = 0
         not_found = 0
         failed = 0
 
@@ -143,6 +151,17 @@ class GeniusClientAdapter:
         for idx, item in enumerate(queries, start=1):
             title, artist = parse_song_query(item, default_artist)
             artist_suffix = f" by '{artist}'" if artist else ""
+
+            if (
+                skip_existing
+                and output_dir is not None
+                and song_files_exist(artist, title, output_dir, formats)
+            ):
+                skipped += 1
+                logger.info("\n[%d/%d] Skipping existing: '%s'%s", idx, total, title, artist_suffix)
+                results.append(ScrapeResult(query=item, status="skipped"))
+                continue
+
             logger.info("\n[%d/%d] Processing '%s'%s...", idx, total, title, artist_suffix)
             try:
                 song_data = self.scrape_single_song(title, artist, clean=clean)
@@ -157,16 +176,26 @@ class GeniusClientAdapter:
                 logger.warning("  [!] Error scraping '%s': %s", item, e)
                 results.append(ScrapeResult(query=item, status="error", error_message=str(e)))
 
+            if delay > 0 and idx < total:
+                time.sleep(delay)
+
         summary = BatchSummary(
             total=total,
             succeeded=succeeded,
-            skipped=0,
+            skipped=skipped,
             not_found=not_found,
             failed=failed,
             results=results,
         )
 
-        logger.info("\n[Summary] Successfully retrieved %d/%d songs.", succeeded, total)
+        logger.info(
+            "\n[Summary] Retrieved %d/%d songs (skipped: %d, not found: %d, errors: %d).",
+            succeeded,
+            total,
+            skipped,
+            not_found,
+            failed,
+        )
         if summary.failed_queries:
             logger.warning(
                 "[Summary] Failed or not found (%d): %s",
