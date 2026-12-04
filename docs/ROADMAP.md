@@ -18,12 +18,12 @@ This roadmap breaks down the polish work from the v1.0 prototype ([scraper.py](f
 
 ## Phase 2: Modular Architecture Refactor
 
-- [ ] Create `src/genius_scraper/` package layout (`models.py`, `config.py`, `parser.py`, `cleaner.py`, `client.py`, `exporters/`, `cli.py`, `interactive.py`, `utils.py`)
-- [ ] Introduce typed `SongData`, `ScrapeResult`, and `BatchSummary` dataclasses
-- [ ] Implement `BaseExporter` protocol and exporter registry (`json`, `md`, `txt`)
-- [ ] Replace `print()` in core modules with Python `logging` (`--verbose`, `--quiet`)
-- [ ] Keep root `scraper.py` as a thin backward-compatible shim calling `genius_scraper.cli.main()`
-- [ ] Add `pyproject.toml` with package metadata, `genius-scraper` CLI script entry point, and `ruff` / `pytest` config
+- [x] Create `src/genius_scraper/` package layout (`models.py`, `config.py`, `parser.py`, `cleaner.py`, `client.py`, `exporters/`, `cli.py`, `interactive.py`, `utils.py`)
+- [x] Introduce typed `SongData`, `ScrapeResult`, and `BatchSummary` dataclasses
+- [x] Implement `BaseExporter` protocol and exporter registry (`json`, `md`, `txt`)
+- [x] Replace `print()` in core modules with Python `logging` (`--verbose`, `--quiet`)
+- [x] Keep root `scraper.py` as a thin backward-compatible shim calling `genius_scraper.cli.main()`
+- [x] Add `pyproject.toml` with package metadata, `genius-scraper` CLI script entry point, and `ruff` / `pytest` config
 
 ---
 
