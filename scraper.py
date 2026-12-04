@@ -20,7 +20,9 @@ load_dotenv()
 def sanitize_filename(filename: str) -> str:
     """Remove invalid characters for file systems across Windows, Linux, and macOS."""
     clean = re.sub(r'[\\/*?:"<>|]', "", filename)
-    clean = clean.strip().replace(" ", "_")
+    clean = clean.strip().strip(".")
+    clean = re.sub(r"\s+", "_", clean)
+    clean = re.sub(r"_+", "_", clean).strip("_.")
     return clean or "untitled"
 
 
@@ -327,23 +329,28 @@ def scrape_song_list(
     default_artist: str = "",
     clean: bool = True,
 ) -> list[dict]:
-    """Scrapes multiple songs by their titles/queries."""
+    """Scrapes multiple songs using the unified multi-stage fallback with per-song error isolation."""
     results = []
+    failed = []
     total = len(queries)
     print(f"\nProcessing {total} song(s)...")
 
     for idx, item in enumerate(queries, start=1):
         title, artist = parse_song_query(item, default_artist)
-        print(f"\n[{idx}/{total}] Searching for '{title}'" + (f" by '{artist}'" if artist else "") + "...")
-        song = genius.search_song(title, artist) if artist else genius.search_song(title)
-
-        if song:
-            print(f"  [+] Found: '{song.title}' by {song.artist}")
-            results.append(extract_song_data(song, clean=clean))
-        else:
-            print(f"  [!] Not found: '{title}'")
+        print(f"\n[{idx}/{total}] Processing '{title}'" + (f" by '{artist}'" if artist else "") + "...")
+        try:
+            song_data = scrape_single_song(genius, title, artist, clean=clean)
+            if song_data:
+                results.append(song_data)
+            else:
+                failed.append(item)
+        except Exception as e:
+            print(f"  [!] Error scraping '{item}': {e}")
+            failed.append(item)
 
     print(f"\n[Summary] Successfully retrieved {len(results)}/{total} songs.")
+    if failed:
+        print(f"[Summary] Failed or not found ({len(failed)}): {', '.join(failed)}")
     return results
 
 
@@ -478,7 +485,7 @@ def main():
         help="List of song titles to scrape (e.g. --songs 'Imagine - John Lennon' 'Hotel California')",
     )
     parser.add_argument(
-        "-file",
+        "-i",
         "--song-file",
         type=str,
         help="Path to text file containing song titles (one per line, e.g. songs.example.txt)",

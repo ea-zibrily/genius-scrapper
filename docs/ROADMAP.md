@@ -8,11 +8,11 @@ This roadmap breaks down the polish work from the v1.0 prototype ([scraper.py](f
 
 - [x] Create core documentation suite (`PRD.md`, `ARCHITECTURE.md`, `SYSTEM_DESIGN.md`, `CLI_REFERENCE.md`, `DEVELOPMENT.md`, `ROADMAP.md`)
 - [x] Fix `README.md` inaccuracies (`"release_date"` JSON field, doc links, file references)
-- [ ] Add `.env.example` template (`GENIUS_ACCESS_TOKEN=your_token_here`)
-- [ ] Add `songs.example.txt` generic example file (alongside `songs.avenged.txt`)
-- [ ] Fix non-standard `-file` short flag → replace with `-i` / `--song-file` (keeping deprecation note if needed)
-- [ ] Fix trailing-dot filename bug in `sanitize_filename()` (e.g., `M.I.A.` → `Avenged_Sevenfold_M.I.A.md`)
-- [ ] Unify `scrape_song_list()` to reuse `scrape_single_song()` so batch mode gets 4-stage fallback and per-song error isolation
+- [x] Add `.env.example` template (`GENIUS_ACCESS_TOKEN=your_token_here`)
+- [x] Add `songs.example.txt` generic example file (alongside `songs.avenged.txt`)
+- [x] Fix non-standard `-file` short flag → replace with `-i` / `--song-file`
+- [x] Fix trailing-dot filename bug in `sanitize_filename()` (e.g., `M.I.A.` → `Avenged_Sevenfold_M.I.A.md`)
+- [x] Unify `scrape_song_list()` to reuse `scrape_single_song()` so batch mode gets 4-stage fallback and per-song error isolation
 
 ---
 

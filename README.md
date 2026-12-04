@@ -41,7 +41,11 @@ Genius API requires a free Client Access Token:
    ```
 
 2. **Configure your Token:**
-   Create a `.env` file in the project root and paste your token:
+   Copy `.env.example` to `.env` and paste your token:
+   ```bash
+   cp .env.example .env
+   ```
+   Edit `.env`:
    ```env
    GENIUS_ACCESS_TOKEN=your_actual_token_here
    ```
@@ -83,8 +87,8 @@ python scraper.py --songs "Imagine - John Lennon" "Yesterday - The Beatles" "Boh
 # Provide a list with a default artist
 python scraper.py --songs "Yellow" "Fix You" "The Scientist" --artist "Coldplay" --format json
 
-# Provide songs from a text file (see songs.avenged.txt)
-python scraper.py --song-file songs.avenged.txt --format all
+# Provide songs from a text file (see songs.example.txt)
+python scraper.py --song-file songs.example.txt --format all
 ```
 
 #### Scrape top songs by an artist:
@@ -101,7 +105,7 @@ python scraper.py --artist "Adele" --max-songs 3 --format md
 |------|-------------|---------|
 | `-s`, `--song` | Single song title to scrape | None |
 | `--songs` | List of song titles (e.g. `--songs "Song 1" "Song 2"`) | None |
-| `-file`, `--song-file` | Path to text file containing song titles (one per line) | None |
+| `-i`, `--song-file` | Path to text file containing song titles (one per line) | None |
 | `-a`, `--artist` | Artist name (or default artist for song list) | None |
 | `-m`, `--max-songs` | Max songs to scrape when searching by artist | `5` |
 | `-f`, `--format` | Output format: `json`, `md`, `txt`, `all` | `all` |

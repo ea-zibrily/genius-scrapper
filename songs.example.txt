@@ -1,0 +1,12 @@
+# Genius Lyrics Scraper - Example Song List
+# Add one song per line. Blank lines and lines starting with '#' are ignored.
+# Supported formats:
+#   - Song Title - Artist
+#   - Song Title by Artist
+#   - Song Title  (uses --artist as default artist if provided)
+
+Bohemian Rhapsody - Queen
+Hotel California - Eagles
+Imagine by John Lennon
+Afterlife - Avenged Sevenfold
+Yellow - Coldplay
