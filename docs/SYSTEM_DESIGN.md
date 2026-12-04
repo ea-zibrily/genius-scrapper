@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Project** | Genius Lyrics Scraper (`genius-scrapper`) |
-| **Document Version** | 1.0 |
+| **Document Version** | 1.1 |
 | **Last Updated** | 2026-12-04 |
 
 ---
@@ -245,3 +245,113 @@ All automated tests must run **offline** (no real Genius API token or network re
 | `test_exporters.py` | JSON schema validity, Markdown formatting, TXT headers, UTF-8 unicode, filename sanitization | `tmp_path` file assertions |
 | `test_client.py` | 4-stage fallback order, Stage 4 URL scrape, batch exception isolation | `unittest.mock` mocking `lyricsgenius.Genius` |
 | `test_cli.py` | Flag parsing, exit codes, token precedence, `--skip-existing` | `pytest` `monkeypatch` + `capsys` |
+
+---
+
+## 8. Web Edition System Design (Netlify)
+
+### 8.1 Serverless API Contract (`netlify/functions/`)
+
+All Web API endpoints are stateless JSON endpoints routed via `netlify.toml` (`/api/*` → `/.netlify/functions/:splat`).
+
+#### `POST /api/scrape`
+
+Scrapes a song either by **Title/Artist search** or by **Direct Genius URL**.
+
+- **Headers**:
+  - `Content-Type: application/json`
+  - `X-Genius-Token: <user_genius_access_token>` *(required for search mode; optional for direct URL mode if metadata is parsed from page, though recommended for full album/release metadata)*
+- **Request Body**:
+  ```json
+  {
+    "mode": "search",
+    "title": "Afterlife",
+    "artist": "Avenged Sevenfold",
+    "clean": true
+  }
+  ```
+  *or Direct URL mode:*
+  ```json
+  {
+    "mode": "url",
+    "url": "https://genius.com/Avenged-sevenfold-afterlife-lyrics",
+    "clean": true
+  }
+  ```
+- **Success Response (`200 OK`)** — matches canonical `SongData` schema:
+  ```json
+  {
+    "ok": true,
+    "data": {
+      "id": 68657,
+      "title": "Afterlife",
+      "artist": "Avenged Sevenfold",
+      "album": "Avenged Sevenfold",
+      "release_date": "October 30, 2007",
+      "url": "https://genius.com/Avenged-sevenfold-afterlife-lyrics",
+      "featured_artists": [],
+      "lyrics": "[Verse 1: M. Shadows]\n..."
+    }
+  }
+  ```
+- **Error Responses**:
+  | Status | Code | Meaning |
+  |--------|------|---------|
+  | `400` | `INVALID_INPUT` | Missing query/URL or non-`genius.com` URL provided. |
+  | `401` | `INVALID_TOKEN` | Missing or rejected Genius API token. |
+  | `403` | `UPSTREAM_BLOCKED` | Genius/Cloudflare blocked the serverless IP fetch; UI displays clear guidance. |
+  | `404` | `SONG_NOT_FOUND` | No matching song or lyrics container found. |
+  | `429` | `RATE_LIMITED` | Genius API rate limit exceeded; prompt user to retry shortly. |
+  | `502` | `UPSTREAM_ERROR` | Network failure or unexpected HTML structure from Genius. |
+
+#### `POST /api/validate-token`
+
+Performs a lightweight request (`GET https://api.genius.com/search?q=test` with `Authorization: Bearer <token>`) and returns `{ "valid": true | false }` without storing or logging the token.
+
+### 8.2 Web Scraping Sequence (Search vs. Direct URL)
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Web as React SPA (Browser)
+    participant Fn as Netlify Function (/api/scrape)
+    participant GeniusAPI as api.genius.com
+    participant GeniusWeb as genius.com (HTML)
+
+    User->>Web: Enters Genius Token + (Title/Artist OR Genius URL)
+    Web->>Fn: POST /api/scrape (X-Genius-Token header)
+
+    alt mode == "search"
+        Fn->>GeniusAPI: GET /search (multi-stage query fallback)
+        GeniusAPI-->>Fn: Top matching song hit (id, url, artist, title)
+        Fn->>GeniusAPI: GET /songs/:id (album, release_date, featured_artists)
+        GeniusAPI-->>Fn: Full song metadata
+        Fn->>GeniusWeb: GET song.url (with browser-like headers)
+    else mode == "url"
+        Fn->>Fn: Validate hostname is genius.com
+        Fn->>GeniusWeb: GET url directly
+    end
+
+    GeniusWeb-->>Fn: Song Page HTML
+    Fn->>Fn: Parse [data-lyrics-container="true"] via cheerio + cleanLyrics()
+    Fn-->>Web: 200 OK { ok: true, data: SongData }
+    Web->>Web: Render Live Preview + Selected PDF Template
+    User->>Web: Click "Download PDF"
+    Web-->>User: <Artist>_<Title>.pdf (generated client-side)
+```
+
+### 8.3 BYOK Token Security Model
+
+- **Client-Side Storage**: Token is kept in React state by default; users may opt into **"Remember in this browser"** (`localStorage` key `genius_scraper_token`) and clear it anytime with one click.
+- **Transport**: Sent only over HTTPS in the `X-Genius-Token` request header (never in URL query parameters so it never leaks into access logs or browser history).
+- **Serverless Hygiene**: Netlify Functions never log `request.headers["x-genius-token"]`, never echo the token in error responses, and persist zero state.
+
+### 8.4 Client-Side PDF Export & 3 Templates Specification
+
+PDF documents are rendered in the browser via `@react-pdf/renderer` (producing crisp, selectable vector text with automatic multi-page pagination and sanitized `<Artist>_<Title>.pdf` filenames).
+
+| Template ID | Name | Visual Style & Target Use Case | Key Layout Elements |
+|-------------|------|--------------------------------|---------------------|
+| `minimalist` | **Minimalist Editorial** | Clean white sheet for effortless reading & low-ink home printing. | Serif/sans-serif hierarchy, clean title header, subtle metadata row (`Artist`, `Album`, `Release Date`), thin divider, single-column lyrics, subtle page numbers. |
+| `vinyl` | **Vinyl Liner Notes** | Classic album lyric booklet / poster feel for collectors & sharing. | Bold typographic header band (accent bar / dark header card), warm or high-contrast styling, featured artists & album credits block, optional compact 2-column lyric flow, Genius source link footer. |
+| `songbook` | **Studio Songbook** | Practical performance & practice sheet for vocalists and musicians. | Highlighted pill badges for `[Verse]`, `[Chorus]`, `[Bridge]` section markers, generous line spacing (`1.6+`) and a wide right-hand margin column for handwritten chords or cues. |

@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Project** | Genius Lyrics Scraper (`genius-scrapper`) |
-| **Document Version** | 1.0 |
+| **Document Version** | 1.1 |
 | **Last Updated** | 2026-12-04 |
 
 ---
@@ -140,7 +140,7 @@ genius-scrapper/
 │   ├── CLI_REFERENCE.md
 │   └── DEVELOPMENT.md
 ├── src/
-│   └── genius_scraper/
+│   └── genius_scraper/         # Python CLI package (v2.0)
 │       ├── __init__.py
 │       ├── __main__.py         # Allows `python -m genius_scraper`
 │       ├── cli.py              # Argument parsing & command dispatch
@@ -157,15 +157,33 @@ genius-scrapper/
 │       │   ├── markdown_exporter.py
 │       │   └── text_exporter.py
 │       └── utils.py            # Filename sanitization, logging setup
+├── web/                        # Netlify Web Edition (Vite + React + TS + Tailwind)
+│   ├── index.html
+│   ├── package.json
+│   └── src/
+│       ├── App.tsx
+│       ├── components/         # TokenPanel, SearchForm, LyricsPreview, TemplatePicker
+│       ├── pdf/                # @react-pdf/renderer templates
+│       │   ├── MinimalistTemplate.tsx
+│       │   ├── VinylLinerTemplate.tsx
+│       │   └── StudioSongbookTemplate.tsx
+│       ├── lib/                # API client, filename sanitizer, md/txt/json downloads
+│       └── types/              # Shared SongData TypeScript types
+├── netlify/
+│   └── functions/              # Stateless TypeScript serverless endpoints
+│       ├── scrape.ts           # POST /api/scrape (search + URL + cheerio lyrics)
+│       ├── validate-token.ts   # POST /api/validate-token
+│       └── lib/                # Shared Genius API & cleanLyrics helpers
+├── netlify.toml                # Build command, publish dir, /api/* function routing
 ├── tests/
 │   ├── test_cleaner.py
 │   ├── test_parser.py
 │   ├── test_exporters.py
 │   ├── test_client.py
 │   └── fixtures/               # Sample raw lyrics & mock Genius responses
-├── scraper.py                  # Thin backward-compatible entrypoint shim
-├── pyproject.toml              # Packaging, console script, pytest/ruff config
-├── requirements.txt            # Runtime dependencies
+├── scraper.py                  # Thin backward-compatible CLI entrypoint shim
+├── pyproject.toml              # Python packaging, console script, pytest/ruff config
+├── requirements.txt            # Python runtime dependencies
 ├── .env.example                # Safe token template
 ├── songs.example.txt           # Sample batch input file
 └── README.md
@@ -180,7 +198,50 @@ genius-scrapper/
 
 ---
 
-## 5. Architecture Decision Records (ADRs)
+## 5. Web Edition Architecture (Netlify Jamstack)
+
+To expose the scraper as a hosted web application on **Netlify** without over-engineering a database-backed stack (such as MERN), the Web Edition uses a **stateless Jamstack architecture**: a static React/TypeScript SPA paired with lightweight TypeScript Netlify Functions.
+
+```mermaid
+flowchart LR
+    subgraph Browser["Client Browser"]
+        UI["React + Vite + Tailwind UI"]
+        Storage["localStorage (Optional BYOK Token)"]
+        PDF["@react-pdf/renderer (3 PDF Templates)"]
+        UI <--> Storage
+        UI --> PDF
+    end
+
+    subgraph Netlify["Netlify Platform"]
+        CDN["Netlify Edge CDN (Static web/dist)"]
+        FnScrape["Netlify Function: POST /api/scrape"]
+        FnVal["Netlify Function: POST /api/validate-token"]
+    end
+
+    subgraph External["Genius.com"]
+        API["Genius REST API (api.genius.com)"]
+        HTML["Genius Song Web Page (HTML)"]
+    end
+
+    Browser -->|Loads SPA| CDN
+    UI -->|HTTPS JSON + X-Genius-Token| FnScrape
+    UI -->|HTTPS + X-Genius-Token| FnVal
+    FnScrape -->|Search & Song Metadata| API
+    FnScrape -->|Fetch & Parse Lyrics via cheerio| HTML
+    FnVal -->|Lightweight Auth Check| API
+    FnScrape -->|Normalized SongData JSON| UI
+```
+
+### Why This Architecture Fits Netlify
+
+1. **Zero Database Overhead**: The app is stateless—users bring their own Genius API token (BYOK), stored only in browser memory or `localStorage`.
+2. **CORS & HTML Scraping Solved Cleanly**: Browsers cannot call `api.genius.com` or scrape `genius.com` HTML directly due to CORS. Netlify Functions handle both server-side in TypeScript using native `fetch` + `cheerio`.
+3. **Zero Serverless PDF Bloat**: PDF generation runs 100% client-side with `@react-pdf/renderer`, avoiding heavy headless Chromium/Puppeteer bundles and serverless timeout limits.
+4. **Coexists with Python CLI**: Both the Python CLI (`src/genius_scraper/`) and Web Edition (`web/` + `netlify/functions/`) live cleanly in one repo and share the exact same `SongData` schema and cleaning rules.
+
+---
+
+## 6. Architecture Decision Records (ADRs)
 
 ### ADR-001: Keep `lyricsgenius` as the Scraping Engine
 - **Context**: Genius's official API provides search and metadata endpoints, but does not return lyrics text directly; lyrics must be scraped from song HTML pages.
@@ -201,3 +262,13 @@ genius-scrapper/
 - **Context**: Output formats (`json`, `md`, `txt`) share identical `SongData` input and filename generation, and future formats (e.g., `csv`, `html`, `yaml`) may be added.
 - **Decision**: Define a `BaseExporter` protocol (`extension: str`, `export(song: SongData, path: Path) -> None`) registered in a format map.
 - **Consequences**: Adding a new output format requires creating one class and registering it—no changes to core scraping logic.
+
+### ADR-005: Static SPA + Netlify Functions (TypeScript) Over MERN Stack
+- **Context**: The web version needs to be hosted on Netlify with a user-supplied Genius API token, song search/URL scraping, and PDF downloads. Netlify Functions natively support TypeScript/JavaScript and Go (not Python).
+- **Decision**: Use **Vite + React + TypeScript + Tailwind CSS** for the frontend and **TypeScript Netlify Functions** (`fetch` + `cheerio`) for `/api/scrape`, instead of a MERN stack (MongoDB/Express/React/Node).
+- **Consequences**: Eliminates unnecessary database provisioning and server hosting costs, deploys natively on Netlify's free tier, and keeps backend code under ~200 lines. Trade-off: scraping/cleaning logic is maintained in both Python (CLI) and TypeScript (Web), kept in sync via shared fixtures and schema contracts.
+
+### ADR-006: Client-Side Vector PDF Generation Over Server-Side Puppeteer
+- **Context**: Users need to download scraped lyrics in 3 distinct PDF templates. Running headless Chrome/Puppeteer inside a Netlify Function exceeds typical bundle size limits and adds multi-second cold starts.
+- **Decision**: Generate selectable-text vector PDFs in the browser using `@react-pdf/renderer` (with live template preview in React).
+- **Consequences**: Instant downloads, crisp typography, multi-page flow for long songs, and zero serverless compute cost for PDF rendering.

@@ -1,6 +1,6 @@
 # Polishing Roadmap — Genius Lyrics Scraper
 
-This roadmap breaks down the polish work from the v1.0 prototype ([scraper.py](file:///c:/Users/INV-IT-LAP-039/Documents/Personal/Code/genius-scrapper/scraper.py)) to a clean, resilient, packaged **v2.0** release.
+This roadmap breaks down the polish work from the v1.0 CLI prototype ([scraper.py](file:///c:/Users/INV-IT-LAP-039/Documents/Personal/Code/genius-scrapper/scraper.py)) to a clean, resilient **v2.0** release featuring both the **polished Python CLI** and the **Netlify Web App** (on branch `development`).
 
 ---
 
@@ -39,10 +39,26 @@ This roadmap breaks down the polish work from the v1.0 prototype ([scraper.py](f
 
 ---
 
-## Phase 4: Power Features (Nice-to-Have / v2.1+)
+## Phase 4: Web Edition on Netlify (`web/` + `netlify/functions/`)
+
+- [ ] Scaffold Vite + React + TypeScript + Tailwind CSS frontend in `web/` and configure root `netlify.toml`
+- [ ] Build stateless Netlify Function `POST /api/scrape` (TypeScript + `cheerio`) supporting both Title/Artist search (multi-stage fallback) and Direct Genius URL scraping + `cleanLyrics()`
+- [ ] Build optional `POST /api/validate-token` Netlify Function for instant Genius token verification
+- [ ] Implement **Genius API Token section** (masked input, show/hide, optional `localStorage` persistence, clear button, setup guide link)
+- [ ] Implement **Dual Search UI** (Title + Artist mode & Direct Genius URL mode) with loading/error states and clean-lyrics toggle
+- [ ] Implement **Client-Side PDF Generator** (`@react-pdf/renderer`) with **3 selectable templates** and live preview:
+  - [ ] Template 1: *Minimalist Editorial*
+  - [ ] Template 2: *Vinyl Liner Notes*
+  - [ ] Template 3: *Studio Songbook*
+- [ ] Add quick-download buttons for `.pdf` (primary) plus `.md` / `.txt` / `.json`
+- [ ] Test locally with `netlify dev` and deploy preview on Netlify from `development` branch
+
+---
+
+## Phase 5: Power Features (Nice-to-Have / v2.1+)
 
 - [ ] Optional `--group-by-artist` folder organization (`output/<Artist>/<Title>.<ext>`)
-- [ ] Additional exporters: **CSV** (batch metadata + lyrics summary) and **HTML**
+- [ ] Additional CLI exporters: **CSV** (batch metadata + lyrics summary) and **HTML**
 - [ ] Optional **Rich** terminal UI (progress bars, colorized summary tables)
-- [ ] GitHub Actions CI workflow (run `ruff check` + `pytest` on push/PR)
+- [ ] GitHub Actions CI workflow (run `ruff check`, `pytest`, and `web` TypeScript build on push/PR)
 - [ ] Local metadata cache / manifest (`manifest.json`) for incremental discography syncing

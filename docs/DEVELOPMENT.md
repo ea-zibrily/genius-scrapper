@@ -6,7 +6,9 @@ Guide for setting up a local development environment, understanding code convent
 
 ## 1. Prerequisites
 
-- **Python 3.10+** (uses modern union type syntax `str | None` and `list[str]`).
+- **Python 3.10+** (CLI — uses modern union type syntax `str | None` and `list[str]`).
+- **Node.js 20+ & npm** (Web Edition — Vite + React + TypeScript frontend & Netlify Functions).
+- **Netlify CLI** (`npm i -g netlify-cli` or `npx netlify-cli`) for running the web app + serverless functions locally via `netlify dev`.
 - A free **Genius Client Access Token** from [genius.com/api-clients](https://genius.com/api-clients) (only needed for live integration runs; unit tests run offline).
 
 ---
@@ -79,7 +81,24 @@ python scraper.py --song-file songs.avenged.txt --format md
 
 ---
 
-## 6. Planned Verification Commands (v2.0)
+## 6. Web Edition Local Workflow (Planned — `development` branch)
+
+Once `web/` and `netlify/functions/` are scaffolded in Phase 4:
+
+```bash
+# Install frontend & function dependencies
+cd web && npm install
+
+# Run full-stack locally (Vite frontend + Netlify Functions at /api/*)
+netlify dev
+
+# Type-check & production build
+npm run build
+```
+
+---
+
+## 7. Planned Verification Commands (v2.0)
 
 Once `pyproject.toml` and `tests/` are added in Phases 2–3:
 

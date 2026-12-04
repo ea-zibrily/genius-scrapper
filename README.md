@@ -135,9 +135,9 @@ Files are saved into the `output/` directory named by `<Artist>_<Title>.<ext>`:
 
 ## 📚 Documentation
 
-- **[Product Requirements Document (PRD)](docs/PRD.md)** — Vision, user personas, functional/non-functional requirements, and v2.0 scope.
-- **[Architecture](docs/ARCHITECTURE.md)** — Current v1.0 monolith vs. target v2.0 modular package layout, technical debt analysis, and ADRs.
-- **[System Design](docs/SYSTEM_DESIGN.md)** — Data models, sequence diagrams, fallback pipeline, lyric cleaning rules, and testing strategy.
-- **[Polishing Roadmap](docs/ROADMAP.md)** — Phased checklist for upgrading the project from v1.0 to v2.0.
+- **[Product Requirements Document (PRD)](docs/PRD.md)** — Vision, user personas, CLI & Netlify Web Edition requirements (BYOK token, URL/search scraping, 3 PDF templates).
+- **[Architecture](docs/ARCHITECTURE.md)** — Current v1.0 CLI monolith, target v2.0 modular package, Netlify Jamstack Web Architecture, and ADRs.
+- **[System Design](docs/SYSTEM_DESIGN.md)** — Data models, sequence diagrams, `/api/scrape` contract, lyric cleaning pipeline, and 3 PDF template specs.
+- **[Polishing Roadmap](docs/ROADMAP.md)** — Phased checklist for CLI polish and Netlify Web Edition (`development` branch).
 - **[CLI & Output Reference](docs/CLI_REFERENCE.md)** — Complete flag reference, input formats, and exact `.json` / `.md` / `.txt` schemas.
-- **[Development & Testing Guide](docs/DEVELOPMENT.md)** — Local setup, coding conventions, and how to extend exporters or cleaning rules.
+- **[Development & Testing Guide](docs/DEVELOPMENT.md)** — Local setup (Python CLI & Web/Netlify), coding conventions, and extension guides.

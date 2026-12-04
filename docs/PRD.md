@@ -3,17 +3,17 @@
 | Field | Value |
 |-------|-------|
 | **Project** | Genius Lyrics Scraper (`genius-scrapper`) |
-| **Document Version** | 1.0 |
-| **Status** | Active / Polishing Phase |
+| **Document Version** | 1.1 |
+| **Status** | Active / Polishing & Web Edition (`development`) |
 | **Last Updated** | 2026-12-04 |
 
 ---
 
 ## 1. Executive Summary
 
-**Genius Lyrics Scraper** is a Python command-line tool that fetches song lyrics and structured metadata from [Genius.com](https://genius.com) via the Genius API (`lyricsgenius`) and exports them into clean, reusable **JSON**, **Markdown (`.md`)**, and **Plain Text (`.txt`)** files.
+**Genius Lyrics Scraper** is a dual-interface lyrics extraction tool (Python CLI + Web App hosted on Netlify) that fetches song lyrics and structured metadata from [Genius.com](https://genius.com) and exports them into clean, reusable **JSON**, **Markdown (`.md`)**, **Plain Text (`.txt`)**, and **styled PDF** documents.
 
-The project currently ships as a functional single-file prototype (`scraper.py`) supporting interactive and CLI-flag workflows. This PRD defines the product baseline, clarifies requirements, and outlines the enhancements needed to polish it into a reliable, maintainable, production-ready developer tool.
+The project currently ships as a functional single-file Python CLI (`scraper.py`) supporting interactive and flag-based workflows. This PRD defines the product baseline, CLI polish requirements, and the **Netlify Web Edition** requirements (BYOK Genius API token input, title/artist & direct Genius URL search, and 3-template PDF export).
 
 ---
 
@@ -32,7 +32,8 @@ Fetching lyrics and metadata from Genius manually or with ad-hoc scripts suffers
 
 | Persona | Primary Goal | Preferred Mode | Preferred Output |
 |---------|--------------|----------------|------------------|
-| **Music Enthusiast / Archivist** | Save clean lyrics for personal libraries, Obsidian vaults, or offline reading | Interactive menu | `.md`, `.txt` |
+| **Music Enthusiast / Archivist** | Save clean lyrics for personal libraries, Obsidian vaults, or printable PDFs | Interactive CLI / Web App | `.pdf`, `.md`, `.txt` |
+| **Vocalist / Musician** | Print clean songbooks with section headers and space for chords/notes | Web App (PDF Templates) | `.pdf` |
 | **Data / NLP Researcher** | Collect structured song corpora with metadata for text analysis or ML | CLI flags / batch `.txt` files | `.json` |
 | **Developer / Automator** | Integrate lyrics fetching into shell scripts or scheduled workflows | CLI flags with non-interactive auth | `.json`, `.md` |
 
@@ -51,8 +52,9 @@ Fetching lyrics and metadata from Genius manually or with ad-hoc scripts suffers
 - **Multi-Format Export**: Saves `<Artist>_<Title>.{json,md,txt}` into a configurable output directory (`output/` by default), with cross-platform filename sanitization.
 - **Dual UX**: Interactive terminal menu when run without flags; direct CLI flags for scripting.
 
-### 4.2 Polishing Scope (v2.0 — Planned)
+### 4.2 Polishing & Web Edition Scope (v2.0 — Planned)
 
+**CLI Polish:**
 - **Unified Fallback & Resilience**: Apply the same multi-stage search fallback and per-song exception isolation across single-song, batch, and artist modes.
 - **Modular Codebase**: Refactor monolithic `scraper.py` into a clean Python package with unit tests and linting.
 - **Skip / Resume & Overwrite Control**: Avoid re-scraping songs that already exist in the output directory (`--skip-existing` / `--overwrite`).
@@ -60,10 +62,16 @@ Fetching lyrics and metadata from Genius manually or with ad-hoc scripts suffers
 - **Improved CLI Ergonomics**: Fix non-standard flags (e.g. `-file` → `-i`/`--song-file`), add `--sort`, `--quiet`/`--verbose`, and structured logging.
 - **Documentation & Templates**: Provide `.env.example`, `songs.example.txt`, and complete project documentation.
 
+**Web Edition (Hosted on Netlify):**
+- **BYOK Genius API Token Panel**: User inputs their own Genius Access Token in the browser (with show/hide toggle, optional browser-local persistence, and quick token validation).
+- **Dual Search Input**: Search by **Song Title + Artist** OR paste a **Direct Genius Song URL** (`https://genius.com/...-lyrics`).
+- **Client-Side PDF Export with 3 Templates**: Live preview + instant download of selectable-text PDFs across 3 distinct visual templates (**Minimalist Editorial**, **Vinyl Liner Notes**, and **Studio Songbook**), plus optional `.md` / `.json` / `.txt` export.
+- **Stateless Serverless Backend**: TypeScript Netlify Functions proxy requests to Genius API and parse lyrics HTML—no database or user accounts required.
+
 ### 4.3 Out of Scope
 
 - Scraping non-Genius lyric providers (e.g., Musixmatch, AZLyrics) in v2.0.
-- Building a hosted web UI or SaaS API.
+- User accounts, server-side database storage (e.g. MongoDB/MERN), or storing user API tokens on a server.
 - Circumventing Genius API authentication, rate limits, or bot protections.
 - Downloading audio files or copyrighted album artwork binaries.
 
@@ -114,6 +122,18 @@ Fetching lyrics and metadata from Genius manually or with ad-hoc scripts suffers
 | **FR-17** | Provide an interactive terminal menu when invoked with no action flags. | P0 | Implemented |
 | **FR-18** | Return standard POSIX exit codes (`0` success, `1` error / total failure, `2` invalid CLI usage). | P1 | Planned |
 | **FR-19** | Display progress feedback during batch and artist scraping. | P1 | Partial |
+
+### 5.6 Web Edition (Netlify)
+
+| ID | Requirement | Priority | Status |
+|----|-------------|----------|--------|
+| **FR-20** | Provide a dedicated Genius API Token input section (masked input, show/hide toggle, optional `localStorage` remember toggle, Clear button, and setup link to `genius.com/api-clients`). | P0 | Planned |
+| **FR-21** | Support searching songs by **Title + optional Artist** OR by pasting a **Direct Genius URL** (`https://genius.com/...`). | P0 | Planned |
+| **FR-22** | Proxy Genius API and lyrics HTML scraping through a stateless TypeScript Netlify Function (`POST /api/scrape`), passing the user's token via `X-Genius-Token` header without persisting or logging it. | P0 | Planned |
+| **FR-23** | Allow users to download scraped lyrics as a **PDF** generated client-side with sanitized `<Artist>_<Title>.pdf` filenames. | P0 | Planned |
+| **FR-24** | Provide **3 selectable PDF templates** with live preview before download: (1) *Minimalist Editorial*, (2) *Vinyl Liner Notes*, and (3) *Studio Songbook*. | P0 | Planned |
+| **FR-25** | Allow toggling lyric cleaning (`clean` vs. raw) and optionally exporting `.md`, `.txt`, or `.json` from the web UI. | P1 | Planned |
+| **FR-26** | Provide an optional token validation endpoint (`POST /api/validate-token`) so users receive immediate feedback if their Genius token is invalid. | P1 | Planned |
 
 ---
 
